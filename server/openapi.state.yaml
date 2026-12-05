@@ -361,6 +361,12 @@ components:
         forecast:
           $ref: "#/components/schemas/BatteryForecast"
           description: Projected charge levels based on the solar and price forecast.
+        price:
+          description: Price of the stored energy per kWh discharged. Grid charging at the grid price, solar at the feed-in price, including battery losses.
+          type: number
+        co2:
+          description: CO₂ emissions of the stored energy in g/kWh discharged. Grid charging at the grid CO₂ intensity, solar at zero, including battery losses.
+          type: number
       required:
         - power
         - capacity

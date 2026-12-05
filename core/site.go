@@ -111,8 +111,9 @@ type Site struct {
 	prioritizer *prioritizer.Prioritizer // Power budgets
 	stats       *Stats                   // Stats
 
-	collectors map[string]*metrics.Collector // keyed by meter ref
-	tariffSlot time.Time                     // last persisted tariff slot
+	collectors       map[string]*metrics.Collector // keyed by meter ref
+	tariffSlot       time.Time                     // last persisted tariff slot
+	storedEnergySlot time.Time                     // last slot the stored energy was priced for
 
 	// cached measurement state, guarded by RWMutex
 	siteState
@@ -1407,6 +1408,8 @@ func (site *Site) update(lp updater) {
 	site.publishSuggestions()
 
 	site.stats.Update(site)
+
+	site.updateStoredEnergy(slot)
 
 	// slot from cycle start, all collectors have persisted the previous one by now
 	site.publish(keys.HistoryUpdated, slot)

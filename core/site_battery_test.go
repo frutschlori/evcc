@@ -6,10 +6,13 @@ import (
 	"time"
 
 	"github.com/evcc-io/evcc/api"
+	"github.com/evcc-io/evcc/core/metrics"
 	"github.com/evcc-io/evcc/core/types"
+	"github.com/evcc-io/evcc/db"
 	"github.com/evcc-io/evcc/util"
 	"github.com/evcc-io/evcc/util/config"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.uber.org/mock/gomock"
 )
 
@@ -703,4 +706,38 @@ func TestEvFastChargingActiveDisabledLoadpoint(t *testing.T) {
 	site := &Site{loadpoints: []*Loadpoint{nil}}
 
 	assert.False(t, site.evFastChargingActive())
+}
+
+func TestUpdateStoredEnergy(t *testing.T) {
+	require.NoError(t, db.NewInstance("sqlite", ":memory:"))
+	require.NoError(t, metrics.SetupSchema())
+
+	site := &Site{
+		log:           util.NewLogger("foo"),
+		batteryMeters: []config.Device[api.Meter]{nil},
+	}
+
+	slot := time.Date(2026, 9, 1, 12, 0, 0, 0, time.Local)
+	site.battery = types.BatteryState{
+		Soc:      50,
+		Capacity: 10,
+		Devices:  []types.Measurement{{Capacity: new(10.0)}},
+		Price:    new(0.2),
+	}
+
+	// a repeat tick within the slot keeps the value
+	site.storedEnergySlot = slot
+	site.updateStoredEnergy(slot)
+	assert.Equal(t, new(0.2), site.battery.Price)
+
+	// without history nothing is priced
+	site.updateStoredEnergy(slot.Add(15 * time.Minute))
+	assert.Nil(t, site.battery.Price)
+	assert.Nil(t, site.battery.Co2)
+
+	// a battery without capacity leaves the stored energy unknown
+	site.battery.Devices = []types.Measurement{{}}
+	site.battery.Price = new(0.2)
+	site.updateStoredEnergy(slot.Add(30 * time.Minute))
+	assert.Nil(t, site.battery.Price)
 }

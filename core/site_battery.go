@@ -8,9 +8,11 @@ import (
 	"github.com/evcc-io/evcc/api"
 	"github.com/evcc-io/evcc/core/keys"
 	"github.com/evcc-io/evcc/core/loadpoint"
+	"github.com/evcc-io/evcc/core/metrics"
 	"github.com/evcc-io/evcc/core/types"
 	"github.com/evcc-io/evcc/hems/hems"
 	"github.com/evcc-io/evcc/util/config"
+	"github.com/samber/lo"
 )
 
 func batteryModeModified(mode api.BatteryMode) bool {
@@ -386,4 +388,29 @@ func (site *Site) evFastChargingActive() bool {
 	}
 
 	return false
+}
+
+// updateStoredEnergy prices the energy stored in the batteries once per slot,
+// from the history persisted before it. The stored energy needs all capacities.
+func (site *Site) updateStoredEnergy(slot time.Time) {
+	if !site.batteryConfigured() || !slot.After(site.storedEnergySlot) {
+		return
+	}
+	site.storedEnergySlot = slot
+
+	var res metrics.StoredEnergy
+	if battery := site.state().battery; lo.EveryBy(battery.Devices, func(m types.Measurement) bool {
+		return m.Capacity != nil && *m.Capacity > 0
+	}) {
+		var err error
+		if res, err = metrics.QueryStoredEnergy(slot, battery.Capacity*battery.Soc/100, eta); err != nil {
+			site.log.ERROR.Printf("battery stored energy: %v", err)
+		}
+	}
+
+	site.Lock()
+	site.battery.Price, site.battery.Co2 = res.Price, res.Co2
+	site.Unlock()
+
+	site.publishBattery()
 }

@@ -31,6 +31,16 @@
 			/>
 		</div>
 
+		<div v-if="hasStoredValue" class="values mt-3 pt-3 border-top">
+			<LabelAndValue :label="$t('battery.card.price')" :value="priceValue" align="start" />
+			<LabelAndValue
+				class="text-center"
+				:label="$t('battery.card.co2')"
+				:value="co2Value"
+				align="center"
+			/>
+		</div>
+
 		<OptimizerInfo
 			v-if="suggestion || forecast?.highest || forecast?.lowest"
 			class="mt-3 pt-3 border-top"
@@ -47,7 +57,7 @@ import Card from "../Helper/Card.vue";
 import LabelAndValue from "../Helper/LabelAndValue.vue";
 import SocGauge from "./SocGauge.vue";
 import OptimizerInfo from "./OptimizerInfo.vue";
-import { BATTERY_MODE, type BatteryForecast, type BatterySuggestion } from "@/types/evcc";
+import { BATTERY_MODE, CURRENCY, type BatteryForecast, type BatterySuggestion } from "@/types/evcc";
 
 export default defineComponent({
 	name: "BatteryStatusCard",
@@ -64,6 +74,9 @@ export default defineComponent({
 		batteryMode: String as PropType<BATTERY_MODE>,
 		suggestion: { type: Object as PropType<BatterySuggestion | null>, default: null },
 		forecast: { type: Object as PropType<BatteryForecast | null>, default: null },
+		price: Number, // per kWh of the stored energy
+		co2: Number, // g/kWh of the stored energy
+		currency: { type: String as PropType<CURRENCY>, default: CURRENCY.EUR },
 	},
 	computed: {
 		hasCapacity(): boolean {
@@ -79,6 +92,15 @@ export default defineComponent({
 			return this.$t("battery.card.ofTotal", {
 				total: this.fmtWh(this.capacity * 1e3, POWER_UNIT.KW, true, 1),
 			});
+		},
+		hasStoredValue(): boolean {
+			return this.price !== undefined || this.co2 !== undefined;
+		},
+		priceValue(): string {
+			return this.price !== undefined ? this.fmtPricePerKWh(this.price, this.currency) : "–";
+		},
+		co2Value(): string {
+			return this.co2 !== undefined ? this.fmtCo2Medium(this.co2) : "–";
 		},
 		powerValue(): string {
 			return this.fmtW(Math.abs(this.power), POWER_UNIT.AUTO);

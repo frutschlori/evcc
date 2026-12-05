@@ -168,3 +168,7 @@ export const CurrentVsSuggested = () => ({
   </div>`,
 });
 CurrentVsSuggested.parameters = { layout: "padded" };
+
+// price and co2 of the stored energy, shown on the card that represents the site
+export const WithStoredEnergy = Narrow.bind({});
+WithStoredEnergy.args = { ...base, soc: 56, power: 1400, price: 0.213, co2: 380 };

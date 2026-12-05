@@ -1276,6 +1276,10 @@ export interface Battery {
   devices?: BatteryMeter[];
   /** Projected charge levels based on the solar and price forecast. */
   forecast?: BatteryForecast;
+  /** Price of the stored energy per kWh discharged. Grid charging at the grid price, solar at the feed-in price, including battery losses. */
+  price?: number;
+  /** CO₂ emissions of the stored energy in g/kWh discharged. Grid charging at the grid CO₂ intensity, solar at zero, including battery losses. */
+  co2?: number;
 }
 
 /** Battery optimizer suggestion for a home battery. */
