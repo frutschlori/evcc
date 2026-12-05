@@ -538,3 +538,14 @@ UnknownOutputLessThan10Percent.args = {
     },
   ],
 } as any;
+
+// price of the stored energy next to the charge level
+export const BatteryStoredEnergyPrice = Template.bind({});
+BatteryStoredEnergyPrice.args = {
+  ...batteryBase,
+  gridPower: 200,
+  homePower: 1500,
+  tariffGrid: 0.29,
+  tariffCo2: 450,
+  battery: { ...bat(1300, 56, null), price: 0.213, co2: 380 },
+} as any;

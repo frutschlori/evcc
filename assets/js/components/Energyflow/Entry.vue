@@ -30,6 +30,16 @@
 				</div>
 				<span class="text-end text-nowrap ps-1 fw-bold d-flex align-items-center">
 					<div
+						v-if="extraDetails !== undefined && !isNaN(extraDetails)"
+						class="fw-normal d-flex align-items-center user-select-none me-2"
+						:class="{ 'text-decoration-underline': extraDetailsClickable }"
+						data-testid="energyflow-entry-extra-details"
+						:tabindex="extraDetailsClickable ? 0 : undefined"
+						@click="extraDetailsClicked"
+					>
+						<AnimatedNumber :to="extraDetails" :format="extraDetailsFmt!" />
+					</div>
+					<div
 						ref="details"
 						class="fw-normal d-flex align-items-center user-select-none"
 						:class="{
@@ -108,9 +118,12 @@ export default defineComponent({
 		detailsTooltip: { type: Array as PropType<string[]> },
 		detailsClickable: { type: Boolean },
 		detailsInactive: { type: Boolean },
+		extraDetails: { type: Number },
+		extraDetailsFmt: { type: Function as PropType<(n: number) => string> },
+		extraDetailsClickable: { type: Boolean },
 		expanded: { type: Boolean, default: false },
 	},
-	emits: ["details-clicked", "toggle"],
+	emits: ["details-clicked", "extra-details-clicked", "toggle"],
 	data() {
 		return {
 			powerTooltipInstance: null as Tooltip | null,
@@ -200,6 +213,12 @@ export default defineComponent({
 			}
 			// hide tooltip, chrome needs a timeout
 			setTimeout(() => this.detailsTooltipInstance?.hide(), 10);
+		},
+		extraDetailsClicked($event: Event) {
+			if (this.extraDetailsClickable) {
+				$event.stopPropagation();
+				this.$emit("extra-details-clicked");
+			}
 		},
 		toggle($event: Event) {
 			$event.stopPropagation();

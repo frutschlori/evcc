@@ -117,6 +117,7 @@
 						<div>
 							<EnergyflowEntry
 								v-if="batteryConfigured"
+								:key="`batterydischarge-${showCo2}`"
 								:name="batteryDischargeLabel"
 								icon="battery"
 								:power="batteryDischarge"
@@ -124,10 +125,14 @@
 								:iconProps="{ mode: batteryMode, soc: batterySoc }"
 								:details="batterySoc"
 								:detailsFmt="batteryFmt"
+								:extraDetails="detailsValue(battery?.price, battery?.co2)"
+								:extraDetailsFmt="detailsFmt"
+								:extraDetailsClickable="hasPriceAndCo2"
 								:expanded="batteryExpanded"
 								detailsClickable
 								data-testid="energyflow-entry-batterydischarge"
 								@details-clicked="openBatteryView"
+								@extra-details-clicked="toggleCo2"
 								@toggle="toggleBattery"
 							>
 								<template v-if="batteryGridChargeLimitSet" #subline>
